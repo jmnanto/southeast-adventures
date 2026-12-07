@@ -1,0 +1,79 @@
+{
+  "football": {
+    "alabama": {
+      "team": 333,
+      "name": "Alabama",
+      "finale_opponent": 2,
+      "overrides": {
+        "2020": "12-13"
+      },
+      "notes": {
+        "2006": "Wins vacated",
+        "2007": "Some wins vacated",
+        "2020": "Ten-game season"
+      }
+    },
+    "byu-football": {
+      "team": 252,
+      "name": "BYU",
+      "default_end": "12-15",
+      "overrides": {
+        "2025": "11-30"
+      },
+      "notes": {
+        "2020": "Abbreviated (11 games)"
+      },
+      "metrics": [
+        "margin"
+      ]
+    }
+  },
+  "basketball": {
+    "uconn": {
+      "team": 314,
+      "name": "UConn",
+      "end_days": "03-04 03-03 03-09 03-07 03-06 03-05 03-03 03-09 03-08 03-07 03-06 03-05 03-04 03-10 03-08 03-06 03-05 03-05 03-10 03-08 03-07"
+    },
+    "kentucky": {
+      "team": 135,
+      "name": "Kentucky",
+      "end_days": "03-05 03-04 03-09 03-07 03-07 03-06 03-04 03-09 03-08 03-07 03-05 03-04 03-03 03-09 03-07 03-06 03-05 03-04 03-09 03-08 03-07",
+      "notes": {
+        "2018": "Partial: three wins missing"
+      },
+      "partial_years": [
+        2018
+      ],
+      "metrics": [
+        "wins_at_15"
+      ]
+    },
+    "byu-basketball": {
+      "team": 18,
+      "name": "BYU",
+      "default_end": "02-29",
+      "metrics": [
+        "checkpoints",
+        "margin_at_20"
+      ]
+    }
+  },
+  "rivalries": {
+    "iron-bowl": {
+      "team_series": "alabama",
+      "opponent": 2,
+      "names": [
+        "Alabama",
+        "Auburn"
+      ]
+    },
+    "holy-war": {
+      "team_series": "byu-football",
+      "opponent": 254,
+      "names": [
+        "BYU",
+        "Utah"
+      ]
+    }
+  }
+}

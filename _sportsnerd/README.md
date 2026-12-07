@@ -41,3 +41,18 @@ python _sportsnerd/extract_phase2.py --engine /path/to/SportsNerd --snapshot /pa
 Compare stdout to `phase2-results.json` and review any differences before updating it. The only committed data is two teams’ aggregated season records, 19 selected rivalry scorelines, one common-opponent aggregate, and two worked box-score examples. Reuse the rights and data handling limits above. True shooting uses the standard 0.44 approximation and computes locally in the visitor’s browser. The article and worked examples are readable with JavaScript disabled.
 
 **Expansion estimate.** A team page with known regular-season boundaries and complete coverage should take roughly 1–2 hours of editorial and validation work with this template; a rivalry roughly 2–3 hours including vacatur, cancellations and opponent checks. Ambiguous boundaries or incomplete coverage may require more source verification. Review sample outputs before expanding the extractor or publishing additional routes.
+
+
+## Phase 2B review workflow
+
+Add teams to `phase2b-scopes.json` with verified boundaries, a stable source identity, optional aggregate metric fields and explicit data quality notes. Add an editorial entry to `phase2b-editorial.json` with the route, question or analysis profile, explanatory sources, links and CTA. The configured team and rivalry renderers use the existing templates. Additional analyses can reuse the streak, era, perfect checkpoint, scoring-window or head-to-head profiles. Empty comparison groups yield an explicit coverage explanation. Unresolved and known partial seasons stay visible as observations and do not enter the selected headline comparisons. Abbreviated years have their own notes; the Kentucky checkpoint profile requires 15 completed games. The default rivalry scope is verified regular-season meetings. Known vacated wins can be listed separately from credited outcomes.
+
+To reproduce the reviewed inputs, call `python _sportsnerd/extract_phase2b.py --engine /path/to/SportsNerd --snapshot /path/to/private/snapshot` and compare stdout to `phase2b-results.json` before proposing a new editorial draft. The exporter uses the existing read-only engine and a July 1, 2026 UTC cutoff. Football records are bounded by the chosen regular-season finale. UConn and Kentucky use explicit final dates because source season types can include conference tournament games. The BYU basketball comparison uses observed regular-season games through the end of February. The three confirmed missing Kentucky wins in 2017–18 are described inline through the official Kentucky recap, and no extra game records were added to the private or public data.
+
+The website keeps only reviewed season aggregates, the scoped rivalry score lines, and two small calculator examples. Contextual CTAs accompany each research insight and closing CTAs link to the same App Store listing. No automated publication, network calls from the calculators, ongoing infrastructure, or public source database is required.
+
+## Research design system
+
+All generated research pages use the shared research shell and stylesheet. The SportsNerd product landing page retains its original template. Use the existing company wordmark, SportsNerd icon, approved app screenshots and App Store badge. Pass an appropriate promotion title and copy through the renderer for new reports and guides.
+
+Sport directories link to generated research. The football hub and Ohio State report share the nine-game cohort calculation. The basketball hub and BYU article share the four matched records. Charts use native SVG or labeled CSS bars, and their values are also available in text or tables. Generate from the reviewed JSON and content already in this repository.
