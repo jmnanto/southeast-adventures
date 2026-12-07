@@ -51,8 +51,8 @@ To reproduce the reviewed inputs, call `python _sportsnerd/extract_phase2b.py --
 
 The website keeps only reviewed season aggregates, the scoped rivalry score lines, and two small calculator examples. Contextual CTAs accompany each research insight and closing CTAs link to the same App Store listing. No automated publication, network calls from the calculators, ongoing infrastructure, or public source database is required.
 
-## Phase 2C design review
+## Research design system
 
-The seven representative pages opt into the shared research styles through the route-to-promotion mapping in the renderer. Add routes to that mapping after design approval. The other research pages retain their prior rendered HTML. The new presentation uses the existing company brand, SportsNerd icon, App Store badge and Time Machine screenshot.
+All generated research pages use the shared research shell and stylesheet. The SportsNerd product landing page retains its original template. Use the existing company wordmark, SportsNerd icon, approved app screenshots and App Store badge. Pass an appropriate promotion title and copy through the renderer for new reports and guides.
 
-The sport directories link to research that already exists on the branch. The football hub and Ohio State report share the nine-game cohort calculation. The basketball hub and BYU article share the four matched records. Charts use native SVG or labeled CSS bars, and their values are also available in text or tables. Generate from the reviewed JSON and content already in this repository.
+Sport directories link to generated research. The football hub and Ohio State report share the nine-game cohort calculation. The basketball hub and BYU article share the four matched records. Charts use native SVG or labeled CSS bars, and their values are also available in text or tables. Generate from the reviewed JSON and content already in this repository.

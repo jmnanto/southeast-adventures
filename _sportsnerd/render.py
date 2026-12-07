@@ -21,15 +21,7 @@ LABELS = dict(zip(FEATURES, ("Season Comparisons", "Matchups", "Time Machine", "
 NAV = (("", "Overview"), ("college-football/", "Football"), ("college-basketball/", "Basketball"),
        ("insights/", "Insights"), ("features/", "Features"))
 ICON = "assets/icon.png?v=build22"
-PREVIEW_PROMOTIONS = {
-    "college-football/": "See where your team stands",
-    "college-basketball/": "Put your team’s start in context",
-    "college-football/teams/ohio-state/": "Compare seasons in Trends",
-    "college-football/rivalries/michigan-vs-ohio-state/": "Explore your rivalry in Matchups",
-    ARTICLE: "Find your team’s matches in Time Machine",
-    "features/time-machine/": "Find out how similar seasons ended",
-    "college-basketball/calculators/true-shooting-percentage/": "Explore shooting efficiency in Stats Lab",
-}
+DEFAULT_PROMOTION = "Follow your favorite college teams, explore past seasons and see what happened after similar starts."
 
 
 def url(route):
@@ -103,13 +95,11 @@ def metric_cards(items):
     ) + '</dl>'
 
 
-def promotion(route, copy):
+def promotion(route, heading, copy):
     badge = f'<a class="store-badge" href="{STORE}"><img src="/assets/icons/download-on-the-app-store.svg" width="150" height="50" alt="Download SportsNerd on the App Store"></a>'
-    if route not in PREVIEW_PROMOTIONS:
-        return f'<section class="research-aside"><h2>Go beyond the scoreboard.</h2><p>{escape(copy)}</p>{badge}</section>'
     return (f'<section class="research-promo"><img src="{relative(route, ICON)}" width="64" height="64" alt="">'
             f'<div><p class="research-kicker">SportsNerd · Go beyond the scoreboard</p>'
-            f'<h2>{escape(PREVIEW_PROMOTIONS[route])}</h2><p>{escape(copy)}</p>{badge}</div></section>')
+            f'<h2>{escape(heading)}</h2><p>{escape(copy)}</p>{badge}</div></section>')
 
 
 def season_line(team, rows):
@@ -155,7 +145,7 @@ def sport_feature(route):
 
 
 def page(route, heading, description, trail, content, social="launch-social.jpg", article=None,
-         app=None, script=None, call_to_action="Follow your favorite college teams, explore past seasons and see what happened after similar starts."):
+         app=None, script=None, call_to_action=DEFAULT_PROMOTION, promotion_title="Explore college sports history"):
     crumbs, crumb_schema = breadcrumbs(route, trail)
     title = heading + " | SportsNerd"
     schemas = [s for s in (crumb_schema, article, app) if s]
@@ -164,11 +154,6 @@ def page(route, heading, description, trail, content, social="launch-social.jpg"
     social_meta = '<meta property="og:image:alt" content="SportsNerd app icon beside My Teams and a historical season comparison">' if social == "launch-social.jpg" else '<meta property="og:image:alt" content="SportsNerd Time Machine showing historical final records and matching season trajectories">'
     legal = " ".join(link(route, target+"/", label) for target,label in
                      (("privacy","Privacy Policy"),("terms","Terms of Use"),("support","Support")))
-    preview = route in PREVIEW_PROMOTIONS
-    body_class = "product-preview research-preview" if preview else "product-preview"
-    footer_name = (f'<a href="{COMPANY}/"><img class="company-wordmark" src="/assets/brand/wordmark.png" '
-                   'width="576" height="144" alt="Southeast Adventures"></a>' if preview else
-                   f'<p>SportsNerd by <a href="{COMPANY}/">Southeast Adventures</a></p>')
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -191,16 +176,16 @@ def page(route, heading, description, trail, content, social="launch-social.jpg"
 <link rel="stylesheet" href="{relative(route,'assets/research.css')}">
 {schema_html}{script_tag}
 </head>
-<body class="{body_class}">
+<body class="product-preview research-site">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header"><a class="brand" href="{COMPANY}/"><img class="company-wordmark" src="/assets/brand/wordmark.png" width="576" height="144" alt="Southeast Adventures"></a><nav aria-label="Company navigation"><a href="{COMPANY}/#apps">Our Apps</a><a href="{relative(route,'support/')}">SportsNerd Support</a></nav></header>
 {navigation(route)}
 <main id="main" class="research-main">
 {crumbs}
 {content}
-{promotion(route, call_to_action)}
+{promotion(route, promotion_title, call_to_action)}
 </main>
-<footer class="site-footer">{footer_name}<nav aria-label="Legal and support">{legal}</nav></footer>
+<footer class="site-footer"><a href="{COMPANY}/"><img class="company-wordmark" src="/assets/brand/wordmark.png" width="576" height="144" alt="Southeast Adventures"></a><nav aria-label="Legal and support">{legal}</nav></footer>
 </body>
 </html>
 """
@@ -231,7 +216,8 @@ def pages():
                   ("Original research", links[6:7]), ("Feature guides", links[7:]))
         body = (sport_feature(route) + research_directory(route, groups) +
                 grouped(section(*first), section(*second)))
-        data[route] = page(route,title,intro,[(route,title)],landing(route,title,intro,"Sport research",body,()))
+        data[route] = page(route,title,intro,[(route,title)],landing(route,title,intro,"Sport research",body,()),
+            promotion_title="See where your team stands" if route.endswith("football/") else "Put your team’s start in context")
     route = "insights/"
     title = "College Sports Research and Insights"
     intro = "Original historical research with a clear question, a stated comparison group and an explanation of what the data can support."
@@ -265,6 +251,12 @@ def pages():
             "Use a scatterplot to compare two metrics. Read the qualification criteria and the sample, then inspect a selected player. A chart shows the comparison group and can differ when a sport or scope changes.",
             "stats-lab.jpg","SportsNerd Stats Lab player rankings with a scatterplot"),
     }
+    feature_promotions = {
+        "season-comparisons": "Open Trends and see where your team pulled ahead or fell behind its earlier seasons.",
+        "matchups": "Pick a pair of teams to explore their series and compare performance against shared opponents.",
+        "time-machine": "History has a story to tell. Choose a checkpoint and see how teams with the same record finished.",
+        "stats-lab": "Choose the metrics that matter to you and see where a team or player stands among qualified peers.",
+    }
     for key,(intro,example,file,alt) in features.items():
         route = feature(key)
         heading = LABELS[key]
@@ -273,8 +265,8 @@ def pages():
                 section("Availability","Pro includes historical comparisons and advanced research. Full current-season schedules and scores remain free.")),
                 ((ARTICLE,"BYU after an 8–1 start"),("features/","All features")),
                 image(route,file,alt,480,1044,heading)),
-            **({"call_to_action": "History has a story to tell. Choose a checkpoint and see how teams with the same record finished."}
-               if route in PREVIEW_PROMOTIONS else {}))
+            promotion_title="Find out how similar seasons ended" if key == "time-machine" else f"Explore {heading} in SportsNerd",
+            call_to_action=feature_promotions[key])
     data[ARTICLE] = byu_article()
     data.update(phase2_pages())
     data.update(phase2b_pages())
@@ -322,6 +314,7 @@ def byu_article():
         attribution=section("Data source", "Data provided by <a href=\"https://collegebasketballdata.com/\">CollegeBasketballData.com</a>. SportsNerd calculated the checkpoint matches and final records from its private historical snapshot."),
         related=related(route,((feature("time-machine"),"How Time Machine works"),("college-basketball/","College basketball research"))))
     return page(route,title,intro,[("insights/","Insights"),(route,title)],content,"time-machine.jpg",schema,
+                promotion_title="Find your team’s matches in Time Machine",
                 call_to_action="Open Time Machine to find seasons that matched your team’s record and see their confirmed finishes.")
 
 
@@ -462,10 +455,13 @@ def team_page(route, team, sport, seasons):
                    'The table reports observed results, and the checkpoint for those seasons uses observed games.')
         links = ((CALCULATOR,"True shooting percentage calculator"),(feature("stats-lab"),"Explore Stats Lab"),(ARTICLE,"BYU’s comparable starts"))
     parent = "college-football/" if football else "college-basketball/"
+    metrics = metric_cards(((f"{last} regular-season record", record_label(latest["record"])),
+        ("Eligible seasons that started 9–0", f"{len(perfect)} of {len(eligible)}"),
+        ("Remaining win rate after a 9–0 start", f"{perfect_mean:.1%}")))
+    if football:
+        metrics += season_line(team, seasons)
     body = template("team",color="#a81632" if football else "#14379c",sport=sport_label,team=heading,
-        summary=summary,metrics=(metric_cards((("2025 regular-season record",record_label(latest["record"])),
-            ("Eligible seasons that started 9–0", f"{len(perfect)} of {len(eligible)}"),
-            ("Remaining win rate after a 9–0 start", f"{perfect_mean:.1%}"))) + season_line(team, seasons) if route == OHIO else ""),
+        summary=summary,metrics=metrics,
         analysis=section("Best seasons in this window",leader),
         comparisons=section("How the best starts compare",compare)+chart+
             table_html("Observed regular-season records",("Season","Record","Win %","Through game 9","Coverage note"),rows),
@@ -474,7 +470,30 @@ def team_page(route, team, sport, seasons):
         related=related(route,links),app_store="")
     return page(route,heading,summary,[(parent,sport_label),(route,team)],body,
         article=phase2_schema("Article",route,heading,summary),
+        promotion_title="Compare seasons in Trends",
         call_to_action="Open Trends to compare your team’s seasons at the same completed-game checkpoint.")
+
+
+def rivalry_metrics(first, second, first_wins, second_wins, ties, vacated, vacated_label="Vacated results"):
+    notes = [(f"{first} credited wins", str(first_wins)), (f"{second} credited wins", str(second_wins))]
+    if ties or not vacated:
+        notes.append(("Ties", str(ties)))
+    if vacated:
+        notes.append((vacated_label, str(vacated)))
+    return metric_cards(notes)
+
+
+def rivalry_distribution(first, second, first_wins, second_wins, ties, vacated, colors=("", "")):
+    total = first_wins + second_wins + ties + vacated
+    if not total:
+        return ""
+    rows = [(first, first_wins, total, f"{first_wins} wins", colors[0]),
+            (second, second_wins, total, f"{second_wins} wins", colors[1])]
+    if ties:
+        rows.append(("Ties", ties, total, str(ties), ""))
+    if vacated:
+        rows.append(("Vacated", vacated, total, "1 game" if vacated == 1 else f"{vacated} games", "vacated"))
+    return comparison_chart("Credited wins in the covered meetings", f"Bars use the {total} played games as the scale", rows)
 
 
 def rivalry_page(data):
@@ -497,9 +516,8 @@ def rivalry_page(data):
             f"and averaged a {early[2]:+.1f}-point margin. In 2021–25 Michigan won {late[1]} of {len(spans[1])}, "
             f"and Ohio State’s average margin fell to {late[2]:+.1f}. Average combined scoring went "
             f"from {early[3]:.1f} to {late[3]:.1f} points. The later sample is only five games.")
-    chart = comparison_chart("Credited wins in the covered meetings","Bars use the 19 played games as the scale",
-        [("Ohio State",ohio,len(games),f"{ohio} wins",""),("Michigan",michigan,len(games),f"{michigan} wins","michigan"),
-         ("Vacated",1,len(games),"1 game","vacated")])
+    vacated = len(games) - len(awarded)
+    chart = rivalry_distribution("Ohio State", "Michigan", ohio, michigan, ties, vacated, ("rivalry-scarlet", "rivalry-maize"))
     rows = [(r["season"],*r["score"],("Ohio State win vacated" if r["season"]==2010 else
              "Ohio State" if r["score"][0]>r["score"][1] else "Michigan" if r["score"][1]>r["score"][0] else "Tie"))
             for r in reversed(games)]
@@ -512,13 +530,13 @@ def rivalry_page(data):
               f'The 37–7 result played in 2010 appears in the table for context, but the vacated win is excluded from the credited distribution '
               f'and era averages. <a href="{VACATED}">Ohio State’s 2010 record note</a>. '
               "Each scored meeting is counted once. The common-opponent sample matches team identities and excludes the rivalry game. Cutoff July 1, 2026 UTC.")
-    body = template("rivalry",heading=heading,intro=intro,metrics=metric_cards((("Ohio State credited wins", str(ohio)),
-        ("Michigan credited wins", str(michigan)), ("Vacated Ohio State win", str(len(games) - len(awarded))))),eras=section("When the series shifted",eras),
+    body = template("rivalry",heading=heading,intro=intro,metrics=rivalry_metrics("Ohio State", "Michigan", ohio, michigan, ties, vacated, "Vacated Ohio State win"),eras=section("When the series shifted",eras),
         chart=chart,results=table_html("Verified regular-season head-to-head scores",("Season","Ohio State","Michigan","Credited winner"),rows),
         common=section("Common opponents in 2025",shared),method=section("Coverage and methodology",method),
         related=related(route,((OHIO,"Ohio State football records"),(feature("matchups"),"How to compare matchups"))),app_store="")
     return page(route,heading,intro,[("college-football/","College football"),(route,"Michigan vs. Ohio State")],body,
         article=phase2_schema("Article",route,heading,intro),
+        promotion_title="Explore your rivalry in Matchups",
         call_to_action="Open Matchups to compare the head-to-head history of your own teams and see how they performed against shared opponents.")
 
 
@@ -550,6 +568,7 @@ def calculator_page(data):
         related=related(route,((feature("stats-lab"),"Explore Stats Lab and its efficiency metrics"),(DUKE,"Duke basketball records"))),app_store="")
     return page(route,heading,intro,[("college-basketball/","College basketball"),(route,"True shooting calculator")],body,
         app=phase2_schema("WebApplication",route,heading,intro), script="assets/true-shooting.js",
+        promotion_title="Explore shooting efficiency in Stats Lab",
         call_to_action="Open Stats Lab to compare team and player shooting statistics with an on-court sample and qualification context.")
 
 
@@ -650,14 +669,20 @@ def configured_team(card, seasons):
     coverage = (f'{len(seasons)} observed {team} regular seasons from {season_name(seasons[0]["year"],sport)} through '
                 f'{season_name(seasons[-1]["year"],sport)}. Records exclude {exclusions}. '
                 "Flagged records show available completed results only.")
-    body = template("team",color="#1545bc",sport=sport_name,team=title,summary=summary,
+    latest = seasons[-1]
+    metrics = metric_cards((
+        ("Observed regular seasons", str(len(seasons))),
+        (f'{season_name(latest["year"], sport)} observed record', record_label(latest["record"])),
+        (f'{season_name(latest["year"], sport)} observed win percentage', f'{pct(latest["record"]):.1%}'),
+    ))
+    body = template("team",color="#1545bc",sport=sport_name,team=title,summary=summary,metrics=metrics,
         analysis=near_insight(insight_title,insight,card["cta"]),
         comparisons=chart+table_html("Observed regular-season records",("Season","Record","Win %","Coverage note"),rows),
         coverage=section("Historical coverage",coverage),
         method=section("Methodology",attribution(sport)+card["source"]+" A tie counts as half a win. Snapshot cutoff July 1, 2026 UTC."),
         related=related(route,card["links"]),app_store="")
     return page(route,title,summary,[(parent,sport_name),(route,team)],body,
-                article=phase2_schema("Article",route,title,summary),call_to_action=card["cta"])
+                article=phase2_schema("Article",route,title,summary),promotion_title="Compare seasons in Trends",call_to_action=card["cta"])
 
 
 def configured_rivalry(card, spec, games):
@@ -696,12 +721,13 @@ def configured_rivalry(card, spec, games):
             "Older meetings and postseason games are outside the scope. "
             +("No regular-season meeting in "+", ".join(missing)+". " if missing else "")
             +card["source"]+" Close games count each meeting once. Absolute margin ignores which team won. Snapshot cutoff July 1, 2026 UTC.")
-    body=template("rivalry",heading=title,intro=intro,
-        eras=near_insight("How the rivalry changed", " ".join(summaries),card["cta"]),chart=chart,
+    vacated_count = len(games) - len(credited)
+    body=template("rivalry",heading=title,intro=intro,metrics=rivalry_metrics(first, second, wins, losses, ties, vacated_count),
+        eras=near_insight("How the rivalry changed", " ".join(summaries),card["cta"]),chart=rivalry_distribution(first, second, wins, losses, ties, vacated_count)+chart,
         results=table_html("Observed regular-season rivalry scores",("Year",first,second,"Credited winner"),rows),
         common="",method=section("Coverage and methodology",method),related=related(route,card["links"]),app_store="").replace("\n  \n", "\n")
     return page(route,title,summary,[("college-football/","College football"),(route,title)],body,
-                article=phase2_schema("Article",route,title,summary),call_to_action=card["cta"])
+                article=phase2_schema("Article",route,title,summary),promotion_title="Explore your rivalry in Matchups",call_to_action=card["cta"])
 
 
 def byu_comparisons(seasons):
@@ -727,13 +753,16 @@ def byu_comparisons(seasons):
           for r in reversed(seasons)]
     cta="Open SportsNerd Trends to move the checkpoint and choose the BYU seasons you want to compare."
     body=template("team",color="#1545bc",sport="Men’s college basketball",team=title,summary=description,
+        metrics=metric_cards(((f"{label(latest)} through 20 games", record(latest,-1)),
+                              ("Best record through 20 games", record(leaders[0],-1)),
+                              ("Eligible seasons", str(len(eligible))))),
         analysis=near_insight("Where 2025–26 stood after 20 games",insight,cta),comparisons=chart+
         table_html("BYU records at equivalent completed-game counts",("Season","Game 5","Game 10","Game 15","Game 20","Margin/game at 20","Coverage note"),rows),
         coverage=section("Historical coverage","The sample spans 2005–06 through 2025–26 and counts only regular-season games through February in each season. The table retains observed checkpoints for flagged seasons; they are excluded from the headline comparison."),
         method=section("Methodology",attribution("basketball")+"Games are ordered by start time and game ID. Margin is points scored less points allowed, averaged across the first 20 completed games. Shared records do not adjust for schedule strength or predict later results. Snapshot cutoff July 1, 2026 UTC."),
         related=related(route,((ARTICLE,"BYU basketball after an 8–1 start"),(feature("season-comparisons"),"How season comparisons work"))),app_store="")
     return route,page(route,title,description,[("college-basketball/","College basketball"),(route,"BYU season comparisons")],body,
-        article=phase2_schema("Article",route,title,description),call_to_action=cta)
+        article=phase2_schema("Article",route,title,description),promotion_title="Compare seasons in Trends",call_to_action=cta)
 
 
 def effective_field_goal(examples):
@@ -765,7 +794,7 @@ def effective_field_goal(examples):
              "eFG% excludes free throws and turnovers and does not measure scoring volume. A result is undefined with zero attempts and can exceed 100% in a small sample."),
         related=related(route,((CALCULATOR,"True shooting percentage calculator"),(feature("stats-lab"),"SportsNerd Stats Lab"))),app_store="")
     return route,page(route,title,intro,[("college-basketball/","College basketball"),(route,"eFG% calculator")],body,
-        app=phase2_schema("WebApplication",route,title,intro),script="assets/effective-field-goal.js",call_to_action=cta)
+        app=phase2_schema("WebApplication",route,title,intro),script="assets/effective-field-goal.js",promotion_title="Explore shooting efficiency in Stats Lab",call_to_action=cta)
 
 
 def phase2b_pages():
