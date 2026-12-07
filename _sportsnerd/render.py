@@ -498,17 +498,23 @@ def team_insight(card, seasons):
                     f'from {label(longest[0])} through {label(longest[-1])}. Seasons with unresolved outcomes or '
                     'vacated wins do not qualify for the streak.')
     elif kind == "eras":
-        groups = [[r for r in complete if first <= r["year"] <= last] for first,last,_ in card["eras"]]
-        if all(groups):
-            before, after = [mean(pct(r["record"]) for r in group) for group in groups]
-            first, later = card["eras"]
+        comparisons = []
+        for first, last, era in card["eras"]:
+            window = [r for r in seasons if first <= r["year"] <= last]
+            included = [r for r in window if r in complete]
+            if not included:
+                break
+            rate = mean(pct(r["record"]) for r in included)
+            span = f'{season_name(first, card["sport"])} through {season_name(last, card["sport"])}'
+            comparisons.append(f'The {era} window spans {span}. The average was {rate:.1%} '
+                               f'across {len(included)} verified seasons out of {len(window)}.')
+            excluded = [label(r) for r in window if r not in included]
+            if excluded:
+                comparisons.append("Excluded from the average: " + " and ".join(excluded) + ".")
+        else:
             return ("Average regular-season win percentage across two eras",
-                    f'{card["name"]} averaged {before:.1%} over {len(groups[0])} complete {first[2]} '
-                    f'({season_name(first[0],card["sport"])} through {season_name(first[1],card["sport"])}), '
-                    f'compared with {after:.1%} over {len(groups[1])} verified seasons in the {later[2]} period '
-                    f'({season_name(later[0],card["sport"])} through {season_name(later[1],card["sport"])}). '
-                    'This gives each season equal weight and omits seasons with unresolved listings. '
-                    'Schedules and opponents changed across eras, so the comparison is descriptive.')
+                    " ".join(comparisons) + " Each included season has equal weight. Schedules and opponents "
+                    "changed across eras, so the comparison is descriptive.")
     elif kind == "perfect_checkpoint":
         n=card["checkpoint"]
         eligible=[r for r in complete if r[f"wins_at_{n}"] is not None]
@@ -542,9 +548,11 @@ def configured_team(card, seasons):
         [(season_name(r["year"],sport),pct(r["record"]),1,f'{pct(r["record"]):.1%}',"") for r in view])
     rows = [(season_name(r["year"],sport),record_label(r["record"]),f'{pct(r["record"]):.1%}',coverage_note(r))
             for r in reversed(seasons)]
+    exclusions = ("conference championships, bowls and playoffs" if sport == "football"
+                  else "conference tournaments and national postseason games")
     coverage = (f'{len(seasons)} observed {team} regular seasons from {season_name(seasons[0]["year"],sport)} through '
-                f'{season_name(seasons[-1]["year"],sport)}. Conference title games, conference tournaments and national '
-                "postseason games are outside the scope. Flagged records show available completed results only.")
+                f'{season_name(seasons[-1]["year"],sport)}. Records exclude {exclusions}. '
+                "Flagged records show available completed results only.")
     body = template("team",color="#1545bc",sport=sport_name,team=title,summary=summary,
         analysis=near_insight(insight_title,insight,card["cta"]),
         comparisons=chart+table_html("Observed regular-season records",("Season","Record","Win %","Coverage note"),rows),
