@@ -1,5 +1,6 @@
 """Render reviewed SportsNerd content to static HTML with no external dependencies."""
 import argparse
+from datetime import date
 import json
 import posixpath
 from html import escape
@@ -202,19 +203,29 @@ def byu_article():
     title = "BYU Basketball: What Happens After an 8–1 Start?"
     intro = "Four prior BYU men’s basketball teams started 8–1 through nine completed games. They finished between 23 and 30 wins, and three finished with 23 or 24."
     results = (("2009–10",30,6),("2021–22",24,11),("2023–24",23,11),("2025–26",23,12))
+    post_checkpoint = [(label, f"{wins}–{losses}", f"{wins-8}–{losses-1}")
+                       for label, wins, losses in results]
+    recap = " ".join(f"The {label} team went {remaining} after game nine and finished {final}."
+                     for label, final, remaining in post_checkpoint)
     bars = "".join(f'<li><strong>{label}</strong><span class="track" aria-hidden="true"><span class="bar" style="--wins:{wins}"></span></span><span>{wins} wins</span></li>' for label,wins,_ in results)
-    rows = "".join(f'<tr><th scope="row">{label}</th><td>8–1</td><td>{wins-8}–{losses-1}</td><td>{wins}–{losses}</td></tr>' for label,wins,losses in results)
+    rows = "".join(f'<tr><th scope="row">{label}</th><td>8–1</td><td>{remaining}</td><td>{final}</td></tr>' for label,final,remaining in post_checkpoint)
     chart = f'<figure class="research-chart"><figcaption><strong>Final wins after an 8–1 start</strong> · Bars use a 0–30 win scale</figcaption><ol>{bars}</ol></figure>'
     table = f'<table class="research-table"><caption>Records for the four matched seasons</caption><thead><tr><th scope="col">Season</th><th scope="col">Through 9</th><th scope="col">After game 9</th><th scope="col">Final</th></tr></thead><tbody>{rows}</tbody></table>'
     updated = "2026-12-07"
+    published = CONFIG["byu_8_1_published_on"]
+    modified = max(updated, date.fromisoformat(published).isoformat()) if published else updated
+    displayed = date.fromisoformat(published or updated)
+    date_label = f"{displayed:%B} {displayed.day}, {displayed.year}"
     schema = {"@context":"https://schema.org","@type":"Article","headline":title,"description":intro,
-              "dateCreated":updated,"dateModified":updated,"mainEntityOfPage":url(route),
+              "dateCreated":updated,"dateModified":modified,"mainEntityOfPage":url(route),
               "image":url("assets/time-machine.jpg"),
               "author":{"@type":"Organization","name":"SportsNerd","url":url("")},
               "publisher":{"@type":"Organization","name":"Southeast Adventures LLC","url":COMPANY+"/"}}
-    content = template("article",heading=escape(title),intro=escape(intro),updated=updated,date_label="December 7, 2026",
-        publication="Editorial prototype.",chart=chart,table=table,
-        findings=section("What happened next?", "The 2009–10 team went 22–5 after the checkpoint and finished 30–6. The other three went 15–10, 15–11 or 16–10. Those are historical observations from four teams and do not predict a future finish."),
+    if published:
+        schema["datePublished"] = displayed.isoformat()
+    content = template("article",heading=escape(title),intro=escape(intro),date_value=displayed.isoformat(),
+        date_label=date_label,date_prefix="Published" if published else "Updated",chart=chart,table=table,
+        findings=section("What happened next?", recap + " These historical results describe four teams and do not predict a future finish."),
         coverage=section("Historical coverage", "The snapshot contained 21 prior BYU men’s seasons with at least nine completed games, from 2005–06 through 2025–26. All four 8–1 matches had verified final records. Eligibility required reaching game nine. A final record additionally required confirmed season closure."),
         method=section("Methodology", "SportsNerd ordered observed regular-season and postseason results by game start and game ID, then matched exactly eight wins and one loss after nine completed games. Canceled and unfinished fixtures do not count as completed games. The 2021–22 Portland fixture is treated as canceled, consistent with the <a href=\"https://portlandpilots.com/sports/mens-basketball/schedule/2021-22\">official Portland schedule</a>. Final records include postseason games in the verified record. The cutoff was December 6, 2026 (UTC)."),
         attribution=section("Data source", "Data provided by <a href=\"https://collegebasketballdata.com/\">CollegeBasketballData.com</a>. SportsNerd calculated the checkpoint matches and final records from its private historical snapshot."),
@@ -242,9 +253,10 @@ def main():
     parser.add_argument("--check",action="store_true")
     args = parser.parse_args()
     for path, content in outputs().items():
+        if path.exists() and path.read_text(encoding="utf-8-sig") == content:
+            continue
         if args.check:
-            if not path.exists() or path.read_text(encoding="utf-8-sig") != content:
-                raise SystemExit(f"Generated page differs: {path.relative_to(ROOT)}")
+            raise SystemExit(f"Generated page differs: {path.relative_to(ROOT)}")
         else:
             path.parent.mkdir(parents=True,exist_ok=True)
             path.write_text(content,encoding="utf-8",newline="\n")
