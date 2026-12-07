@@ -34,11 +34,12 @@ const carousel = document.querySelector(".app-carousel");
 const controls = carousel.querySelector(".carousel-controls");
 const indicator = controls.querySelector(".carousel-position");
 const featured = carousel.querySelector(".featured-card");
-const featuredIcon = featured.querySelector("img");
+const featuredIcon = featured.querySelector(".featured-app-heading img");
 const featuredPlatform = featured.querySelector(".platform-label");
 const featuredName = featured.querySelector("h3");
 const featuredDescription = featured.querySelector(".featured-description");
 const featuredLink = featured.querySelector(".featured-link");
+const featuredScreenshot = featured.querySelector(".featured-screenshot");
 const previews = [...carousel.querySelectorAll(".carousel-preview")];
 
 // Keep the crawlable directory as the source of the carousel's app details.
@@ -50,6 +51,7 @@ const apps = entries.map((entry) => {
     platform: entry.querySelector(".platform-label").textContent,
     icon: entry.querySelector("img").getAttribute("src"),
     description: entry.querySelector("p").textContent,
+    screenshot: entry.querySelector(".directory-screenshot"),
   };
 });
 const firstFeatured = apps.findIndex((app) => app.url === featuredLink.getAttribute("href"));
@@ -61,6 +63,11 @@ function showApp(step) {
   const app = apps[current];
 
   featuredIcon.src = app.icon;
+  featuredScreenshot.hidden = !app.screenshot;
+  if (app.screenshot) {
+    featuredScreenshot.src = app.screenshot.getAttribute("src");
+    featuredScreenshot.alt = app.screenshot.alt;
+  }
   featuredName.textContent = app.name;
   featuredPlatform.textContent = app.platform;
   featuredDescription.textContent = app.description;

@@ -208,9 +208,25 @@
   display: flex;
   flex: 1;
   min-width: 0;
-  flex-direction: column;
-  align-items: flex-start;
 }
+
+.featured-copy { min-width: 0; }
+.featured-card:has(.featured-screenshot:not([hidden])) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: clamp(.5rem, 2vw, 1rem);
+}
+.featured-card:has(.featured-screenshot:not([hidden])) .featured-copy { display: contents; }
+.featured-card:has(.featured-screenshot:not([hidden])) .featured-app-heading { grid-column: 1 / -1; }
+.featured-screenshot {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+  align-self: center;
+  width: clamp(2.6rem, 7vw, 3.75rem);
+  height: auto;
+  border-radius: .35rem;
+}
+.featured-screenshot[hidden] { display: none; }
 
 .featured-app-heading {
   display: flex;
@@ -332,6 +348,9 @@
   padding-block: .875rem;
   border-bottom: 1px solid var(--line);
 }
+
+.directory-media { display: flex; align-items: center; gap: .55rem; }
+.directory-screenshot { width: clamp(1.75rem, 5vw, 2.45rem); height: auto; border-radius: .25rem; }
 
 .directory-app-title {
   display: flex;
@@ -590,4 +609,10 @@ button:focus-visible, .home a:focus-visible {
   width: 100%;
   height: auto;
   border-radius: inherit;
+}
+
+@media (min-width: 52rem) {
+  .product-preview .sportsnerd-gallery {
+    grid-template-columns: repeat(3, minmax(0, 12rem));
+  }
 }
