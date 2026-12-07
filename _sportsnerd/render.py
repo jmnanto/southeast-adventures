@@ -307,37 +307,55 @@ def team_page(route, team, sport, seasons):
     first, last = (season_name(seasons[i]["season"],sport) for i in (0,-1))
     summary = f"Explore {team} season-by-season results from {first} through {last}, with winning percentages and comparisons after nine completed regular-season games."
     latest = seasons[-1]
-    eligible = [r for r in seasons if r["checkpoint"] is not None]
-    perfect = [r for r in eligible if r["checkpoint"] == [9,0,0]]
-    others = [r for r in eligible if r not in perfect]
+    excluded = [r for r in seasons if r["unresolved"]]
+    eligible = [r for r in seasons if not r["unresolved"] and r["checkpoint"] is not None
+                and sum(r["record"]) > sum(r["checkpoint"])]
+    perfect = [r for r in eligible if r["checkpoint"] == [9, 0, 0]]
+    others = [r for r in eligible if r["checkpoint"] != [9, 0, 0]]
+
     def average_after_checkpoint(group):
         records = [tuple(total - start for total, start in zip(r["record"], r["checkpoint"]))
                    for r in group]
-        played = [pct(record) for record in records if sum(record)]
-        return sum(played) / len(played)
+        return sum(map(pct, records)) / len(records)
 
     perfect_mean = average_after_checkpoint(perfect)
     other_mean = average_after_checkpoint(others)
-    strongest = max(pct(r["record"]) for r in eligible if r["unresolved"] == 0)
-    best = ", ".join(season_name(r["season"],sport) for r in eligible
-                     if not r["unresolved"] and pct(r["record"]) == strongest)
+    strongest = max(pct(r["record"]) for r in eligible)
+    best = ", ".join(season_name(r["season"], sport) for r in eligible if pct(r["record"]) == strongest)
     leader = (f"{team} finished {last} at {record_label(latest['record'])}, "
               f"a {pct(latest['record']):.1%} winning percentage. "
-              f"The highest observed winning percentage among seasons with at least nine games and no unresolved fixtures "
+              f"The best winning percentage among seasons eligible for the nine-game comparison "
               f"was {strongest:.1%}, in {best}.")
-    compare = (f"{len(perfect)} of {len(eligible)} seasons with nine games started 9–0. "
-               f"From game 10 through the regular-season finale, those teams averaged a {perfect_mean:.1%} winning percentage, "
-               f"versus {other_mean:.1%} for other starts. Each season with games after the checkpoint has equal weight. "
-               "The split describes the observed seasons and does not predict future results.")
+    compare = (f"{len(perfect)} of {len(eligible)} eligible seasons started 9–0. "
+               f"From game 10 through the regular-season finale, those {len(perfect)} teams averaged "
+               f"a {perfect_mean:.1%} winning percentage, versus {other_mean:.1%} across the "
+               f"{len(others)} seasons with other starts. Each season has equal weight. "
+               "Eligibility requires at least ten completed games and no unresolved listings.")
+    if excluded:
+        names = ", ".join(season_name(r["season"], sport) for r in excluded)
+        compare += (f" The {len(excluded)} seasons with unresolved listings ({names}) are excluded from both groups. "
+                    "Their observed records remain in the table.")
+    if football:
+        compare += (" Ohio State’s abbreviated 5–0 season in 2020 is shown separately from full-length "
+                    "undefeated seasons and did not reach game nine.")
+    compare += " These historical results do not predict future results."
+
+    def abbreviated(row):
+        return football and row["season"] == 2020
+
     chart = comparison_chart("Winning percentage in the last six covered seasons", "0–100% scale",
-        [(season_name(r["season"],sport),pct(r["record"]),1,f"{pct(r['record']):.1%}","") for r in seasons[-6:]])
-    rows = [(season_name(r["season"],sport),record_label(r["record"]),f"{pct(r['record']):.1%}",
+        [(season_name(r["season"], sport) + (" (5 games)" if abbreviated(r) else ""),
+          pct(r["record"]), 1, f"{pct(r['record']):.1%}", "") for r in seasons[-6:]])
+    rows = [(season_name(r["season"], sport), record_label(r["record"]), f"{pct(r['record']):.1%}",
              record_label(r["checkpoint"]) if r["checkpoint"] else "Fewer than 9 games",
+             "Abbreviated (5 games)" if abbreviated(r) else
              "Wins vacated" if football and r["season"] == 2010 else
              f"{r['unresolved']} unresolved" if r["unresolved"] else "—") for r in reversed(seasons)]
-    coverage = (f"{len(seasons)} seasons are included. Figures are observed regular-season results. "
-                "This window ends with the 2025 football season and the 2025–26 basketball season. "
-                "The pages exclude conference championships, conference tournaments and national postseason games.")
+    exclusions = ("conference championship games, bowls and playoffs" if football else
+                  "conference tournaments and the national postseason")
+    coverage = (f"The table shows {len(seasons)} observed {team} "
+                f"{'football' if football else 'men’s basketball'} regular seasons from {first} through {last}. "
+                f"Records exclude {exclusions}.")
     if football:
         details = (f'The annual Michigan finale sets each season boundary. The 2020 meeting was canceled and Ohio State played five games. '
                    f'Ohio State’s 2010 on-field 11–1 includes 11 wins later vacated. Its official record is 0–1. '
@@ -347,7 +365,7 @@ def team_page(route, team, sport, seasons):
         details = (f'The last non-neutral North Carolina game sets the regular-season boundary. '
                    f'<a href="{DUKE_FINALE}">Duke’s 2025–26 finale recap</a> confirms the latest boundary and record. '
                    'The snapshot has unscored or unresolved listings in 2013–14, 2020–21 and 2021–22. '
-                   'Unresolved listings are excluded from the calculation. The table reports verified results only, and the checkpoint for those seasons uses observed games.')
+                   'The table reports observed results, and the checkpoint for those seasons uses observed games.')
         links = ((CALCULATOR,"True shooting percentage calculator"),(feature("stats-lab"),"Explore Stats Lab"),(ARTICLE,"BYU’s comparable starts"))
     parent = "college-football/" if football else "college-basketball/"
     body = template("team",color="#a81632" if football else "#14379c",sport=sport_label,team=heading,
