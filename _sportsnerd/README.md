@@ -24,3 +24,20 @@ Both official [CFBD terms](https://collegefootballdata.com/terms) and [CBBD term
 ## Standalone domain
 
 Set the public canonical origin and base path in `config.json`, regenerate, and publish the contents of `sportsnerd/` at the new base. Relative navigation, gallery and SportsNerd assets follow the section. Copy the few shared styles and brand/store files listed above to the same root paths, or replace those shared imports in the common shell and overview template. Retain company links where they are intended to return to the parent site. Generate a sitemap for the new host and update its robots sitemap pointer. Add permanent redirects from the old product, legal, support, and research URLs, update external links, and verify canonical, Open Graph and breadcrumb URLs at the new origin. No domain or hosting change is part of this PR.
+
+
+## Phase 2 representative research
+
+The four new routes are Ohio State football history, Duke men’s basketball history, the Michigan–Ohio State rivalry and a true shooting calculator. Team and rivalry tables are bounded to regular-season play. Ohio State football and the rivalry cover 2006–2025. Duke covers 2005–06 through 2025–26. The common cutoff is July 1, 2026 UTC and the source is the existing private Phase 4C-era cache. No upstream requests were made. In 2010, Ohio State's 11–1 on-field regular-season record is shown with its vacatur note. The vacated game is excluded from rivalry credits and era means. The 2020 no-contest is not a win, loss or tie. The Duke table flags the seasons with unresolved listings.
+
+The provider's regular-season label sometimes includes conference championships or tournament games. The exporter stops Ohio State at the Michigan finale (or the canceled 2020 finale date), and Duke at the last non-neutral North Carolina game. Spot-check the boundary against official schedules before using either template on another team. These intentionally scoped rules must not be copied to unrelated teams. The checkpoint insight groups seasons by their first nine completed results and compares average season winning percentages over the observed games that followed game nine.
+
+The published-source snapshot is never needed to render the website. To independently revalidate the reviewed aggregate JSON, run this locally with an authorized private cache and the app engine checkout:
+
+```text
+python _sportsnerd/extract_phase2.py --engine /path/to/SportsNerd --snapshot /path/to/private/snapshot
+```
+
+Compare stdout to `phase2-results.json` and review any differences before updating it. The only committed data is two teams’ aggregated season records, 19 selected rivalry scorelines, one common-opponent aggregate, and two worked box-score examples. Reuse the rights and data handling limits above. True shooting uses the standard 0.44 approximation and computes locally in the visitor’s browser. The article and worked examples are readable with JavaScript disabled.
+
+**Expansion estimate.** A team page with known regular-season boundaries and complete coverage should take roughly 1–2 hours of editorial and validation work with this template; a rivalry roughly 2–3 hours including vacatur, cancellations and opponent checks. Ambiguous boundaries or incomplete coverage may require more source verification. Review sample outputs before expanding the extractor or publishing additional routes.

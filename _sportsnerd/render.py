@@ -87,11 +87,13 @@ def template(name, **values):
     return Template((SOURCE / (name+".html")).read_text(encoding="utf-8-sig")).substitute(values)
 
 
-def page(route, heading, description, trail, content, social="launch-social.jpg", article=None):
+def page(route, heading, description, trail, content, social="launch-social.jpg", article=None,
+         app=None, script=None, call_to_action="Follow your favorite college teams, explore past seasons and see what happened after similar starts."):
     crumbs, crumb_schema = breadcrumbs(route, trail)
     title = heading + " | SportsNerd"
-    schemas = [crumb_schema] + ([article] if article else [])
+    schemas = [s for s in (crumb_schema, article, app) if s]
     schema_html = "\n".join('<script type="application/ld+json">'+json.dumps(s,ensure_ascii=False)+"</script>" for s in schemas)
+    script_tag = f'\n<script defer src="{relative(route, script)}"></script>' if script else ""
     social_meta = '<meta property="og:image:alt" content="SportsNerd app icon beside My Teams and a historical season comparison">' if social == "launch-social.jpg" else '<meta property="og:image:alt" content="SportsNerd Time Machine showing historical final records and matching season trajectories">'
     legal = " ".join(link(route, target+"/", label) for target,label in
                      (("privacy","Privacy Policy"),("terms","Terms of Use"),("support","Support")))
@@ -115,7 +117,7 @@ def page(route, heading, description, trail, content, social="launch-social.jpg"
 <link rel="stylesheet" href="/storekeeper/assets/pages.css">
 <link rel="stylesheet" href="/css/seo-refresh.css">
 <link rel="stylesheet" href="{relative(route,'assets/research.css')}">
-{schema_html}
+{schema_html}{script_tag}
 </head>
 <body class="product-preview">
 <a class="skip" href="#main">Skip to content</a>
@@ -124,7 +126,7 @@ def page(route, heading, description, trail, content, social="launch-social.jpg"
 <main id="main" class="research-main">
 {crumbs}
 {content}
-<section class="research-aside"><h2>Go beyond the scoreboard.</h2><p>Follow your favorite college teams, explore past seasons and see what happened after similar starts.</p><a class="store-badge" href="{STORE}"><img src="/assets/icons/download-on-the-app-store.svg" width="150" height="50" alt="Download SportsNerd on the App Store"></a></section>
+<section class="research-aside"><h2>Go beyond the scoreboard.</h2><p>{escape(call_to_action)}</p><a class="store-badge" href="{STORE}"><img src="/assets/icons/download-on-the-app-store.svg" width="150" height="50" alt="Download SportsNerd on the App Store"></a></section>
 </main>
 <footer class="site-footer"><p>SportsNerd by <a href="{COMPANY}/">Southeast Adventures</a></p><nav aria-label="Legal and support">{legal}</nav></footer>
 </body>
@@ -144,12 +146,12 @@ def pages():
          "Compare college football seasons at equivalent checkpoints and put a team’s record in context.",
          ("Week or game count?", "Use the same football week to compare calendar progress. Switch to completed games when byes leave teams with different numbers of games."),
          ("Follow a matchup across seasons", "Look at the head-to-head series, then compare results against shared opponents. Keep home, away and neutral sites in view."),
-         ((feature("season-comparisons"),"Season comparisons"),(feature("matchups"),"Matchups"),(feature("time-machine"),"Time Machine"))),
+         ((OHIO,"Ohio State football records"),(RIVALRY,"Michigan vs. Ohio State rivalry"),(feature("season-comparisons"),"Season comparisons"))),
         ("college-basketball/", "College Basketball Stats and Research",
          "Explore men’s college basketball starts, historical seasons and player performance with clear comparisons.",
          ("Compare starts by completed games", "Use game count rather than calendar weeks. Nine games compares the same amount of basketball even when teams played on different dates."),
          ("Read efficiency alongside volume", "Check the stat, the sample and the qualifying group. A total and an efficiency rate answer different questions."),
-         ((ARTICLE,"BYU after an 8–1 start"),(feature("stats-lab"),"Stats Lab"),(feature("time-machine"),"Time Machine"))),
+         ((DUKE,"Duke basketball records"),(CALCULATOR,"True shooting percentage calculator"),(ARTICLE,"BYU after an 8–1 start"),(feature("stats-lab"),"Stats Lab"))),
     ):
         data[route] = page(route,title,intro,[(route,title)],landing(route,title,intro,"Sport research",
             grouped(section(*first),section(*second)),links))
@@ -195,6 +197,7 @@ def pages():
                 ((ARTICLE,"BYU after an 8–1 start"),("features/","All features")),
                 image(route,file,alt,480,1044,heading)))
     data[ARTICLE] = byu_article()
+    data.update(phase2_pages())
     return data
 
 
@@ -231,6 +234,215 @@ def byu_article():
         attribution=section("Data source", "Data provided by <a href=\"https://collegebasketballdata.com/\">CollegeBasketballData.com</a>. SportsNerd calculated the checkpoint matches and final records from its private historical snapshot."),
         related=related(route,((feature("time-machine"),"How Time Machine works"),("college-basketball/","College basketball research"))))
     return page(route,title,intro,[("insights/","Insights"),(route,title)],content,"time-machine.jpg",schema)
+
+
+OHIO = "college-football/teams/ohio-state/"
+DUKE = "college-basketball/teams/duke/"
+RIVALRY = "college-football/rivalries/michigan-vs-ohio-state/"
+CALCULATOR = "college-basketball/calculators/true-shooting-percentage/"
+VACATED = "https://ohiostatebuckeyes.com/sports/2018/7/2/2010-football-season"
+SERIES = "https://ohiostatebuckeyes.com/sports/football/opponent-history/university-of-michigan/12"
+DUKE_FINALE = "https://goduke.com/news/2026/3/8/mens-basketball-no-1-duke-defeats-no-17-north-carolina-76-61-on-senior-night"
+
+
+def phase2_data():
+    return json.loads((SOURCE / "phase2-results.json").read_text(encoding="utf-8-sig"))
+
+
+def season_name(year, sport):
+    return str(year) if sport == "football" else f"{year-1}–{year % 100:02d}"
+
+
+def record_label(record):
+    return "–".join(map(str, record if record[2] else record[:2]))
+
+
+def pct(record):
+    wins, losses, ties = record
+    return (wins + ties / 2) / (wins + losses + ties)
+
+
+def table_html(caption, headers, rows):
+    header = "".join(f'<th scope="col">{escape(label)}</th>' for label in headers)
+    body = []
+    for first, *cells in rows:
+        body.append(f'<tr><th scope="row">{escape(str(first))}</th>'
+                    + "".join(f"<td>{escape(str(value))}</td>" for value in cells) + "</tr>")
+    return (f'<div class="research-table-wrap" role="region" aria-label="{escape(caption)}" tabindex="0">'
+            f'<table class="research-table"><caption>{escape(caption)}</caption>'
+            f'<thead><tr>{header}</tr></thead><tbody>{"".join(body)}</tbody></table></div>')
+
+
+def comparison_chart(title, scale, rows):
+    bars = []
+    for label, value, maximum, display, style in rows:
+        bars.append(f'<li><strong>{escape(label)}</strong><span class="track" aria-hidden="true">'
+                    f'<span class="{("bar phase2-bar " + style).rstrip()}" style="--bar-size:{100*value/maximum:.4f}%"></span>'
+                    f'</span><span>{escape(display)}</span></li>')
+    return (f'<figure class="research-chart"><figcaption><strong>{escape(title)}</strong> · {escape(scale)}'
+            f'</figcaption><ol>{"".join(bars)}</ol></figure>')
+
+
+def phase2_schema(kind, route, heading, summary):
+    common = {"@context":"https://schema.org","@type":kind,"name":heading,"description":summary,"url":url(route)}
+    if kind == "Article":
+        common.update(headline=heading,mainEntityOfPage=url(route),
+            author={"@type":"Organization","name":"SportsNerd","url":url("")},
+            publisher={"@type":"Organization","name":"Southeast Adventures LLC","url":COMPANY+"/"})
+    else:
+        common.update(applicationCategory="SportsApplication",operatingSystem="Any",
+                      offers={"@type":"Offer","price":"0","priceCurrency":"USD"})
+    return common
+
+
+def attribution(sport):
+    provider = "CollegeFootballData" if sport == "football" else "CollegeBasketballData"
+    return f'Data provided by <a href="https://{provider.lower()}.com/">{provider}.com</a>. '
+
+
+def team_page(route, team, sport, seasons):
+    football = sport == "football"
+    sport_label = "College football" if football else "Men’s college basketball"
+    heading = f"{team} {'Football' if football else 'Men’s Basketball'} Records and History"
+    first, last = (season_name(seasons[i]["season"],sport) for i in (0,-1))
+    summary = f"Explore {team} season-by-season results from {first} through {last}, with winning percentages and comparisons after nine completed regular-season games."
+    latest = seasons[-1]
+    eligible = [r for r in seasons if r["checkpoint"] is not None]
+    perfect = [r for r in eligible if r["checkpoint"] == [9,0,0]]
+    others = [r for r in eligible if r not in perfect]
+    def average_after_checkpoint(group):
+        records = [tuple(total - start for total, start in zip(r["record"], r["checkpoint"]))
+                   for r in group]
+        played = [pct(record) for record in records if sum(record)]
+        return sum(played) / len(played)
+
+    perfect_mean = average_after_checkpoint(perfect)
+    other_mean = average_after_checkpoint(others)
+    strongest = max(pct(r["record"]) for r in eligible if r["unresolved"] == 0)
+    best = ", ".join(season_name(r["season"],sport) for r in eligible
+                     if not r["unresolved"] and pct(r["record"]) == strongest)
+    leader = (f"{team} finished {last} at {record_label(latest['record'])}, "
+              f"a {pct(latest['record']):.1%} winning percentage. "
+              f"The highest observed winning percentage among seasons with at least nine games and no unresolved fixtures "
+              f"was {strongest:.1%}, in {best}.")
+    compare = (f"{len(perfect)} of {len(eligible)} seasons with nine games started 9–0. "
+               f"From game 10 through the regular-season finale, those teams averaged a {perfect_mean:.1%} winning percentage, "
+               f"versus {other_mean:.1%} for other starts. Each season with games after the checkpoint has equal weight. "
+               "The split describes the observed seasons and does not predict future results.")
+    chart = comparison_chart("Winning percentage in the last six covered seasons", "0–100% scale",
+        [(season_name(r["season"],sport),pct(r["record"]),1,f"{pct(r['record']):.1%}","") for r in seasons[-6:]])
+    rows = [(season_name(r["season"],sport),record_label(r["record"]),f"{pct(r['record']):.1%}",
+             record_label(r["checkpoint"]) if r["checkpoint"] else "Fewer than 9 games",
+             "Wins vacated" if football and r["season"] == 2010 else
+             f"{r['unresolved']} unresolved" if r["unresolved"] else "—") for r in reversed(seasons)]
+    coverage = (f"{len(seasons)} seasons are included. Figures are observed regular-season results. "
+                "This window ends with the 2025 football season and the 2025–26 basketball season. "
+                "The pages exclude conference championships, conference tournaments and national postseason games.")
+    if football:
+        details = (f'The annual Michigan finale sets each season boundary. The 2020 meeting was canceled and Ohio State played five games. '
+                   f'Ohio State’s 2010 on-field 11–1 includes 11 wins later vacated. Its official record is 0–1. '
+                   f'<a href="{VACATED}">Ohio State’s 2010 season record</a>.')
+        links = ((RIVALRY,"Michigan vs. Ohio State rivalry history"),(feature("season-comparisons"),"Compare season progress"))
+    else:
+        details = (f'The last non-neutral North Carolina game sets the regular-season boundary. '
+                   f'<a href="{DUKE_FINALE}">Duke’s 2025–26 finale recap</a> confirms the latest boundary and record. '
+                   'The snapshot has unscored or unresolved listings in 2013–14, 2020–21 and 2021–22. '
+                   'Unresolved listings are excluded from the calculation. The table reports verified results only, and the checkpoint for those seasons uses observed games.')
+        links = ((CALCULATOR,"True shooting percentage calculator"),(feature("stats-lab"),"Explore Stats Lab"),(ARTICLE,"BYU’s comparable starts"))
+    parent = "college-football/" if football else "college-basketball/"
+    body = template("team",color="#a81632" if football else "#14379c",sport=sport_label,team=heading,
+        summary=summary,analysis=section("Best seasons in this window",leader),
+        comparisons=section("How the best starts compare",compare)+chart+
+            table_html("Observed regular-season records",("Season","Record","Win %","Through game 9","Coverage note"),rows),
+        coverage=section("Historical coverage",coverage),
+        method=section("Methodology",attribution(sport)+details+" Winning percentage counts a tie as half a win. Cutoff July 1, 2026 UTC."),
+        related=related(route,links),app_store="")
+    return page(route,heading,summary,[(parent,sport_label),(route,team)],body,
+        article=phase2_schema("Article",route,heading,summary),
+        call_to_action="Open Trends to compare your team’s seasons at the same completed-game checkpoint.")
+
+
+def rivalry_page(data):
+    route = RIVALRY
+    heading = "Michigan vs. Ohio State Football Rivalry History"
+    games = data["rivalry"]
+    awarded = [r for r in games if r["season"] != 2010]
+    ohio = sum(a>b for a,b in (r["score"] for r in awarded))
+    michigan = sum(a<b for a,b in (r["score"] for r in awarded))
+    ties = len(awarded)-ohio-michigan
+    intro = (f"Ohio State won {ohio} credited games and Michigan won {michigan} from 2006 through 2025. "
+             f"The {len(games)} played games include Ohio State’s vacated 2010 win; {ties} ended in a tie.")
+    spans = ([r for r in awarded if r["season"]<=2019],[r for r in awarded if r["season"]>=2021])
+    def era(rows):
+        outcomes = [a-b for a,b in (r["score"] for r in rows)]
+        total = sum(sum(r["score"]) for r in rows)
+        return sum(n>0 for n in outcomes),sum(n<0 for n in outcomes),sum(outcomes)/len(rows),total/len(rows)
+    early,late = map(era,spans)
+    eras = (f"In 2006–19, Ohio State earned {early[0]} credited wins to Michigan’s {early[1]} "
+            f"and averaged a {early[2]:+.1f}-point margin. In 2021–25 Michigan won {late[1]} of {len(spans[1])}, "
+            f"and Ohio State’s average margin fell to {late[2]:+.1f}. Average combined scoring went "
+            f"from {early[3]:.1f} to {late[3]:.1f} points. The later sample is only five games.")
+    chart = comparison_chart("Credited wins in the covered meetings","Bars use the 19 played games as the scale",
+        [("Ohio State",ohio,len(games),f"{ohio} wins",""),("Michigan",michigan,len(games),f"{michigan} wins","michigan"),
+         ("Vacated",1,len(games),"1 game","vacated")])
+    rows = [(r["season"],*r["score"],("Ohio State win vacated" if r["season"]==2010 else
+             "Ohio State" if r["score"][0]>r["score"][1] else "Michigan" if r["score"][1]>r["score"][0] else "Tie"))
+            for r in reversed(games)]
+    common = data["common"]
+    shared = (f"In {common['season']}, the teams shared {common['opponents']} opponents before or at the rivalry finale. "
+              f"Ohio State went {record_label(common['records'][0])} and Michigan went {record_label(common['records'][1])}. "
+              "That split did not distinguish the teams by wins against shared opposition.")
+    method = (attribution("football")+f'Coverage is the 2006–2025 regular-season window, not the full series. '
+              f'<a href="{SERIES}">Ohio State’s series archive</a> confirms the 2020 cancellation. '
+              f'The 37–7 result played in 2010 appears in the table for context, but the vacated win is excluded from the credited distribution '
+              f'and era averages. <a href="{VACATED}">Ohio State’s 2010 record note</a>. '
+              "Each scored meeting is counted once. The common-opponent sample matches team identities and excludes the rivalry game. Cutoff July 1, 2026 UTC.")
+    body = template("rivalry",heading=heading,intro=intro,eras=section("When the series shifted",eras),
+        chart=chart,results=table_html("Verified regular-season head-to-head scores",("Season","Ohio State","Michigan","Credited winner"),rows),
+        common=section("Common opponents in 2025",shared),method=section("Coverage and methodology",method),
+        related=related(route,((OHIO,"Ohio State football records"),(feature("matchups"),"How to compare matchups"))),app_store="")
+    return page(route,heading,intro,[("college-football/","College football"),(route,"Michigan vs. Ohio State")],body,
+        article=phase2_schema("Article",route,heading,intro),
+        call_to_action="Open Matchups to compare the head-to-head history of your own teams and see how they performed against shared opponents.")
+
+
+def calculator_page(data):
+    route = CALCULATOR
+    heading = "True Shooting Percentage Calculator"
+    intro = "Calculate TS% from points, field-goal attempts and free-throw attempts. True shooting accounts for the different point values of shots."
+    examples = data["shooting_examples"]
+    def ts(row):
+        return 100 * row["points"] / (2 * (row["fga"] + .44 * row["fta"]))
+    values = [ts(row) for row in examples]
+    example_text = (f"Duke scored {examples[1]['points']-examples[0]['points']} more points against {examples[1]['opponent']} than "
+                    f"against {examples[0]['opponent']}, while its true shooting was {abs(values[1]-values[0]):.1f} "
+                    f"percentage points {'higher' if values[1]>=values[0] else 'lower'}. "
+                    "More points can come from more attempts, higher efficiency, or both.")
+    rows = [(f"Duke vs. {r['opponent']}",r["points"],r["fga"],r["fta"],f"{ts(r):.1f}%") for r in examples]
+    formula = ('<strong>TS% = 100 × points ÷ (2 × (FGA + 0.44 × FTA)).</strong> '
+               'FGA includes two- and three-point attempts. FTA counts all free-throw attempts. '
+               'For a group of games, sum the three inputs first instead of averaging individual game percentages. '
+               '<a href="https://www.nba.com/stats/help/glossary">NBA stat glossary</a>.')
+    limits = ("The 0.44 multiplier estimates the share of free throws that use a shooting opportunity. Exact possession counts vary "
+              "with and-ones, technical free throws and trips of different lengths. TS% does not measure turnovers, playmaking or defense. "
+              "It can exceed 100% in small samples, and is undefined when both attempt counts are zero.")
+    body = template("calculator",heading=heading,intro=intro,formula=section("The true shooting formula",formula),
+        examples=section("Two verified college basketball examples",example_text+" "+attribution("basketball")+
+                         "Both examples are Duke team totals from the 2025–26 regular season. They are worked examples, not a league benchmark.")+
+            table_html("Duke team box-score examples",("Game","PTS","FGA","FTA","TS%"),rows),
+        limits=section("What true shooting can tell you",limits),
+        related=related(route,((feature("stats-lab"),"Explore Stats Lab and its efficiency metrics"),(DUKE,"Duke basketball records"))),app_store="")
+    return page(route,heading,intro,[("college-basketball/","College basketball"),(route,"True shooting calculator")],body,
+        app=phase2_schema("WebApplication",route,heading,intro), script="assets/true-shooting.js",
+        call_to_action="Open Stats Lab to compare team and player shooting statistics with an on-court sample and qualification context.")
+
+
+def phase2_pages():
+    stats = phase2_data()
+    return {OHIO:team_page(OHIO,"Ohio State","football",stats["ohio_state"]),
+            DUKE:team_page(DUKE,"Duke","basketball",stats["duke"]),
+            RIVALRY:rivalry_page(stats),CALCULATOR:calculator_page(stats)}
+
 
 
 def outputs():
