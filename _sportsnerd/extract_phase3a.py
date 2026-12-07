@@ -9,6 +9,23 @@ CUTOFF = date(2026, 7, 1)
 SCOPES = Path(__file__).with_name("phase3a-scopes.json")
 
 
+def basketball_final(game):
+    """Resolve the reviewed fixture and leave other invalid finals unresolved."""
+    points = game.home_points, game.away_points
+    # Kansas Athletics: the November 13 local fixture ended Kansas 64, MSU 67.
+    if ((game.season, game.start.isoformat(), game.home.name, game.away.name)
+            == (2013, "2012-11-14T00:00:00+00:00", "Kansas", "Michigan State")
+            and points == (0, 0)):
+        return 64, 67
+    if None in points or points[0] == points[1]:
+        return None
+    return points
+
+
+def basketball_record(scores):
+    return (sum(a > b for a, b in scores), sum(a < b for a, b in scores), 0)
+
+
 def extract(engine, snapshot):
     sys.path.insert(0, str(engine.resolve()))
     from analytics_engine import Analytics, open_database
@@ -44,13 +61,30 @@ def extract(engine, snapshot):
                     scheduled = [r for r in analytics.schedule(team, year) if r["season_type"] == "regular"
                                  and r["start"][:10] <= boundary.isoformat()]
                     checkpoint = 10 if sport == "football" else 20
+                    unresolved = sum(analytics.game_status(row) not in ("final", "canceled") for row in scheduled)
+                    if sport == "basketball":
+                        scores = []
+                        invalid = 0
+                        for entry in selected:
+                            game = entry.game
+                            points = basketball_final(game)
+                            if points is None:
+                                invalid += 1
+                            else:
+                                scores.append(points if game.home.key == team else points[::-1])
+                        unresolved += invalid
+                        record = basketball_record(scores)
+                        checkpoint_wins = (basketball_record(scores[:checkpoint])[0]
+                                           if not invalid and len(scores) >= checkpoint else None)
+                    else:
+                        record = record_for(selected, team)
+                        checkpoint_wins = (record_for(selected[:checkpoint], team)[0]
+                                           if len(selected) >= checkpoint else None)
                     entries.append({
-                        "year": year, "record": record_for(selected, team),
-                        "open": sum(analytics.game_status(row) not in ("final", "canceled") for row in scheduled),
+                        "year": year, "record": record, "open": unresolved,
                         "note": scope.get("notes", {}).get(str(year), ""),
                         **({"partial": True} if year in scope.get("partial_years", []) else {}),
-                        f"wins_at_{checkpoint}": record_for(selected[:checkpoint], team)[0]
-                                                 if len(selected) >= checkpoint else None,
+                        f"wins_at_{checkpoint}": checkpoint_wins,
                     })
             slug, team, opponent = (("red-river", 251, 201) if sport == "football" else ("duke-unc", 72, 200))
             if [analytics.membership(t, last)["name"] for t in (team, opponent)] != (
@@ -65,8 +99,16 @@ def extract(engine, snapshot):
                 expected = 1 if sport == "football" else 2
                 if len(games) != expected or not season_loaded(db, sport, year):
                     raise ValueError(f"Incomplete rivalry coverage for {slug} {year}")
-                scores = [score(game, team) for game in games]
-                record = record_for(games, team)
+                if sport == "basketball":
+                    points = [basketball_final(entry.game) for entry in games]
+                    if None in points:
+                        raise ValueError(f"Unresolved rivalry final for {slug} {year}")
+                    scores = [pair if entry.game.home.key == team else pair[::-1]
+                              for entry, pair in zip(games, points, strict=True)]
+                    record = basketball_record(scores)
+                else:
+                    scores = [score(game, team) for game in games]
+                    record = record_for(games, team)
                 rivalry.append({"year": year, "record": record,
                                 "close": sum(abs(a-b) <= (8 if sport == "football" else 5) for a,b in scores),
                                 "margin": sum(a-b for a,b in scores),

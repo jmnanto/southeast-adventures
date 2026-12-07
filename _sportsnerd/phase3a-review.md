@@ -20,3 +20,9 @@ Use the existing private `20261204-v1` snapshot with the July 1, 2026 UTC histor
 Reproduce the reviewed aggregates with `python _sportsnerd/extract_phase3a.py --engine /path/to/SportsNerd --snapshot /path/to/20261204-v1`. The website generator reads the checked-in aggregate file and needs no private data or credentials. Run `python _sportsnerd/render.py --check` before merging.
 
 The shared editorial stylesheet opens up directory lists, figures, and headline totals. The calculator interaction retains a framed form. App promotions retain royal blue and the official download badge. The product landing page uses its existing styles.
+
+## Kansas 2012–13 correction and publication hold
+
+The snapshot already recorded the Baylor finale as an 81–58 loss. It separately marked the November 13, 2012 Michigan State game as completed at 0–0. The generic record calculation counted equal scores as a tie. The Phase 3A exporter now uses the [official 64–67 Michigan State result](https://kuathletics.com/news/2012/11/13/no-7-kansas-falls-in-final-minutes-to-no-21-michigan-state-67-64) for that exact fixture and handles any other invalid basketball final as unresolved. The private snapshot and application engine are unchanged. The resulting 26–5 record and 83.9% winning percentage agree with the [official Baylor finale recap](https://kuathletics.com/news/2013/3/9/kansas-clinches-ninth-straight-title-despite-loss-to-baylor).
+
+The correction changed one reviewed aggregate and preserved the seven-season 25-win streak. The published and pending basketball research audit identified no other tie in a displayed record or checkpoint. A read-only check of the same snapshot found 135 other basketball rows outside the reviewed teams marked complete at 0–0. Their outcomes were not reviewed. Publication is held under the instruction to stop on broader data-integrity findings.
