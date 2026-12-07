@@ -611,8 +611,8 @@ button:focus-visible, .home a:focus-visible {
   border-radius: inherit;
 }
 
-@media (min-width: 52rem) {
+@media (min-width: 68rem) {
   .product-preview .sportsnerd-gallery {
-    grid-template-columns: repeat(3, minmax(0, 12rem));
+    grid-template-columns: repeat(4, minmax(0, 12rem));
   }
 }
