@@ -86,7 +86,7 @@ def image(route, file, alt, width, height, caption):
 
 def template(name, **values):
     source = (SOURCE / (name+".html")).read_text(encoding="utf-8-sig")
-    return Template(source).substitute({"metrics": "", **values})
+    return Template(source).substitute({"metrics": "", "sport_label": "College football", **values})
 
 
 def metric_cards(items):
@@ -214,6 +214,16 @@ def pages():
                   ("Feature guides", links[6:])) if route.endswith("football/") else (
                   ("Team records and history", links[:4]), ("Statistical calculators", links[4:6]),
                   ("Original research", links[6:7]), ("Feature guides", links[7:]))
+        additions = phase3a_editorial()
+        sport = "football" if route.endswith("football/") else "basketball"
+        extra_teams = tuple((card["route"], f'{card["name"]} {sport} records')
+                            for card in additions.values() if card["sport"] == sport and "name" in card)
+        extra_rivalries = tuple((card["route"], " vs. ".join(card["names"]) + " rivalry")
+                                for card in additions.values() if card["sport"] == sport and "names" in card)
+        groups = [(label, entries + {"Team records and history": extra_teams,
+                                    "Rivalry history": extra_rivalries}.get(label, ())) for label, entries in groups]
+        if sport == "basketball":
+            groups.insert(1, ("Rivalry history", extra_rivalries))
         body = (sport_feature(route) + research_directory(route, groups) +
                 grouped(section(*first), section(*second)))
         data[route] = page(route,title,intro,[(route,title)],landing(route,title,intro,"Sport research",body,()),
@@ -270,6 +280,7 @@ def pages():
     data[ARTICLE] = byu_article()
     data.update(phase2_pages())
     data.update(phase2b_pages())
+    data.update(phase3a_pages())
     return data
 
 
@@ -453,7 +464,8 @@ def team_page(route, team, sport, seasons):
                    f'<a href="{DUKE_FINALE}">Duke’s 2025–26 finale recap</a> confirms the latest boundary and record. '
                    'The snapshot has unscored or unresolved listings in 2013–14, 2020–21 and 2021–22. '
                    'The table reports observed results, and the checkpoint for those seasons uses observed games.')
-        links = ((CALCULATOR,"True shooting percentage calculator"),(feature("stats-lab"),"Explore Stats Lab"),(ARTICLE,"BYU’s comparable starts"))
+        links = ((CALCULATOR,"True shooting percentage calculator"),(feature("stats-lab"),"Explore Stats Lab"),(ARTICLE,"BYU’s comparable starts"),
+                 ("college-basketball/rivalries/duke-vs-north-carolina/","Duke vs. North Carolina rivalry history"))
     parent = "college-football/" if football else "college-basketball/"
     metrics = metric_cards(((f"{last} regular-season record", record_label(latest["record"])),
         ("Eligible seasons that started 9–0", f"{len(perfect)} of {len(eligible)}"),
@@ -533,7 +545,8 @@ def rivalry_page(data):
     body = template("rivalry",heading=heading,intro=intro,metrics=rivalry_metrics("Ohio State", "Michigan", ohio, michigan, ties, vacated, "Vacated Ohio State win"),eras=section("When the series shifted",eras),
         chart=chart,results=table_html("Verified regular-season head-to-head scores",("Season","Ohio State","Michigan","Credited winner"),rows),
         common=section("Common opponents in 2025",shared),method=section("Coverage and methodology",method),
-        related=related(route,((OHIO,"Ohio State football records"),(feature("matchups"),"How to compare matchups"))),app_store="")
+        related=related(route,((OHIO,"Ohio State football records"),(feature("matchups"),"How to compare matchups"),
+            ("college-football/teams/michigan/","Michigan football records"))),app_store="")
     return page(route,heading,intro,[("college-football/","College football"),(route,"Michigan vs. Ohio State")],body,
         article=phase2_schema("Article",route,heading,intro),
         promotion_title="Explore your rivalry in Matchups",
@@ -609,7 +622,8 @@ def team_insight(card, seasons):
                        if (run := [row for _,row in block])]
         if consecutive:
             longest = max(consecutive, key=len)
-            return ("The longest run of double-digit wins",
+            title = "The longest run of double-digit wins" if floor == 10 else f"The longest run of {floor}-win seasons"
+            return (title,
                     f'{card["name"]} won at least {floor} regular-season games in {len(longest)} consecutive seasons '
                     f'from {label(longest[0])} through {label(longest[-1])}. Seasons with unresolved outcomes or '
                     'vacated wins do not qualify for the streak.')
@@ -640,6 +654,14 @@ def team_insight(card, seasons):
             return (f"How rare was a {n}–0 start?",
                     f'{len(names)} of {len(eligible)} eligible seasons reached {n}–0: '+", ".join(names)+
                     ". The comparison excludes unresolved or known partial seasons and uses the first completed games, independent of date.")
+    elif kind == "win_threshold":
+        floor = card["minimum_wins"]
+        matching = [r for r in complete if r["record"][0] >= floor]
+        names = ", ".join(f'{label(r)} ({record_label(r["record"])})' for r in matching)
+        if matching:
+            return (f"How often did the team win {floor} games?",
+                    f"{len(matching)} of {len(complete)} eligible teams reached {floor} regular-season wins: {names}. "
+                    "Seasons with unresolved listings, confirmed gaps or vacated wins are excluded.")
     elif kind == "scoring_window":
         recent=[r for r in complete if r["year"] >= card["start"]]
         if recent:
@@ -808,6 +830,76 @@ def phase2b_pages():
     pages.update((byu_comparisons(data["teams"]["byu-basketball"]),effective_field_goal(data["efg_examples"])))
     return pages
 
+
+
+def phase3a_editorial():
+    return json.loads((SOURCE / "phase3a-editorial.json").read_text(encoding="utf-8-sig"))
+
+
+def period_rivalry(card, rows):
+    route, sport = card["route"], card["sport"]
+    left, right = card["names"]
+    title, description = card["title"], card["description"]
+    football = sport == "football"
+    label = lambda year: season_name(year, sport)
+    first, last = label(rows[0]["year"]), label(rows[-1]["year"])
+    groups = [[r for r in rows if r["year"] < card["split"]],
+              [r for r in rows if r["year"] >= card["split"]]]
+    results = [sum(r["record"][i] for r in rows) for i in range(3)]
+    total = sum(results)
+    threshold = card["close"]
+    intro = (f"{left} won {results[0]} of {total} covered regular-season meetings and {right} won {results[1]}"
+             f" from {first} through {last}."
+             + (f" Ties: {results[2]}." if results[2] else ""))
+    spans = [f'{label(g[0]["year"])} to {label(g[-1]["year"])}' for g in groups]
+    games = [sum(sum(row["record"]) for row in group) for group in groups]
+    close = [sum(row["close"] for row in group) for group in groups]
+    if football:
+        wins = [sum(row["record"][0] for row in group) for group in groups]
+        margins = [sum(row["margin"] for row in group) / n for group, n in zip(groups, games, strict=True)]
+        insight = (f"Texas went {wins[0]}–{games[0]-wins[0]} in {spans[0]} with a {margins[0]:+.1f}-point average margin. "
+                   f"In {spans[1]}, Texas went {wins[1]}–{games[1]-wins[1]} with a {margins[1]:+.1f}-point margin. "
+                   f"The later period had {close[1]} games decided by {threshold} points or fewer, compared with {close[0]} in the earlier period.")
+        chart_title = f"Games decided by {threshold} points or fewer"
+        values = close
+        table = table_html("Regular-season rivalry scores", ("Season", left, right, "Winner"),
+            [(label(r["year"]), *r["score"], left if r["record"][0] else right if r["record"][1] else "Tie")
+             for r in reversed(rows)])
+        method = "Scoring margin is Texas points minus Oklahoma points, averaged over all meetings in each period."
+    else:
+        road = [sum(row["road_wins"] for row in group) for group in groups]
+        close_summary = (f"Each period had {close[0]} meetings decided by {threshold} points or fewer."
+                         if close[0] == close[1] else
+                         f"The numbers of games decided by {threshold} points or fewer were {close[0]} and {close[1]}.")
+        insight = (f"Road teams won {road[0]} of {games[0]} meetings in {spans[0]} and {road[1]} of {games[1]} in {spans[1]}. "
+                   + close_summary)
+        chart_title = "Road wins by period"
+        values = road
+        table = table_html("Regular-season series by season", ("Season", "Duke wins", "North Carolina wins", "Road wins", "Margin ≤5"),
+            [(label(r["year"]), *r["record"][:2], r["road_wins"], r["close"]) for r in reversed(rows)])
+        method = "A road win means the visiting team won a non-neutral game. The close-game count uses the absolute final margin."
+    chart = comparison_chart(chart_title,"Share of covered meetings in each period",
+        [(span, count, n, f"{count}/{n}", "") for span,count,n in zip(spans,values,games,strict=True)])
+    sport_label = "College football" if football else "Men’s college basketball"
+    metrics = metric_cards(((f"{left} wins", str(results[0])), (f"{right} wins", str(results[1])),
+                            ("Regular-season meetings", str(total))))
+    body = template("rivalry", heading=escape(title), intro=escape(intro), sport_label=sport_label, metrics=metrics,
+        eras=near_insight("How the rivalry changed",insight,card["cta"]),
+        chart=rivalry_distribution(left,right,*results,0)+chart, results=table, common="",
+        method=section("Coverage and methodology",attribution(sport)+card["source"]+" "+method+" Snapshot cutoff July 1, 2026 UTC."),
+        related=related(route,card["links"]),app_store="").replace("\n  \n","\n")
+    parent = "college-football/" if football else "college-basketball/"
+    return page(route,title,description,[(parent,"College football" if football else "College basketball"),(route,title)],body,
+                article=phase2_schema("Article",route,title,description),promotion_title="Explore your rivalry in Matchups",call_to_action=card["cta"])
+
+
+def phase3a_pages():
+    data = json.loads((SOURCE / "phase3a-results.json").read_text(encoding="utf-8-sig"))
+    pages = {}
+    for key, card in phase3a_editorial().items():
+        pages[card["route"]] = (configured_team(card, data["teams"][key]) if key in data["teams"]
+                                else period_rivalry(card, data["rivalries"][key]))
+    return pages
 
 
 def outputs():

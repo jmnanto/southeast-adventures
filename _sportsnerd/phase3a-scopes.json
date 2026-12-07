@@ -1,0 +1,83 @@
+{
+  "football": {
+    "michigan": {
+      "name": "Michigan",
+      "team": 130,
+      "finale": [
+        194
+      ],
+      "overrides": {
+        "2020": "11-28"
+      },
+      "notes": {
+        "2020": "Abbreviated (six games)"
+      }
+    },
+    "georgia": {
+      "name": "Georgia",
+      "team": 61,
+      "finale": [
+        59
+      ],
+      "overrides": {
+        "2020": "12-12"
+      },
+      "notes": {
+        "2020": "Abbreviated (nine games)"
+      }
+    },
+    "tennessee": {
+      "name": "Tennessee",
+      "team": 2633,
+      "finale": [
+        96,
+        238
+      ],
+      "overrides": {
+        "2020": "12-19"
+      },
+      "notes": {
+        "2019": "Wins vacated",
+        "2020": "Abbreviated (ten games); wins vacated"
+      }
+    },
+    "notre-dame": {
+      "name": "Notre Dame",
+      "team": 87,
+      "finale": [
+        30,
+        24
+      ],
+      "overrides": {
+        "2020": "12-05"
+      },
+      "notes": {
+        "2012": "Wins vacated",
+        "2013": "Wins vacated",
+        "2020": "Abbreviated (ten games)"
+      }
+    }
+  },
+  "basketball": {
+    "kansas": {
+      "name": "Kansas",
+      "team": 131,
+      "end_days": "03-04 03-03 03-08 03-07 03-06 03-05 03-04 03-09 03-08 03-07 03-05 03-04 03-03 03-09 03-07 03-05 03-05 03-04 03-09 03-08 03-07",
+      "notes": {
+        "2018": "Partial (one win missing); some wins vacated",
+        "2021": "Abbreviated (27 games)"
+      },
+      "partial_years": [
+        2018
+      ]
+    },
+    "gonzaga": {
+      "name": "Gonzaga",
+      "team": 102,
+      "end_days": "02-28 02-27 03-04 03-04 03-03 03-01 02-28 03-02 03-02 03-01 02-28 02-26 02-25 03-03 03-01 02-28 02-27 03-02 03-03 03-02 03-01",
+      "notes": {
+        "2021": "Abbreviated (24 games)"
+      }
+    }
+  }
+}

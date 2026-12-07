@@ -99,6 +99,18 @@
 .research-site .research-chart,
 .research-site .research-metrics > div,
 .research-directory section {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+.research-site .research-grid > section,
+.research-site .research-aside,
+.research-directory section {
+  border-top: 1px solid var(--research-line);
+  padding-block-start: .85rem;
+}
+.research-site .research-aside:has(.research-calculator) {
   background: var(--research-neutral);
   border: 1px solid var(--research-line);
   border-radius: .8rem;
@@ -122,7 +134,7 @@
 .research-site .research-line polyline { stroke: var(--research-blue); stroke-width: 3; fill: none; }
 .research-site .research-line circle { fill: #fff; stroke: var(--research-blue); stroke-width: 2; }
 .research-site .research-line text { fill: var(--research-ink); font: 15px var(--sans); }
-.research-site .research-table-wrap { background: var(--research-neutral); border-radius: .8rem; border: 1px solid var(--research-line); }
+.research-site .research-table-wrap { background: transparent; border-block: 1px solid var(--research-line); }
 .research-site .research-table caption { padding: .75rem .9rem; }
 .research-site .research-table thead { background: #ebeeef; }
 .research-site .research-table :is(th,td) { padding: .6rem .7rem; }
@@ -130,26 +142,25 @@
 .research-metrics {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: .75rem;
+  gap: 1rem 1.25rem;
+  padding-block: .9rem;
+  border-bottom: 1px solid var(--research-line);
   margin: 1.15rem 0 0;
 }
-.research-metrics > div { display: flex; flex-direction: column-reverse; }
-.research-metrics dd { font: 850 clamp(1.55rem, 4vw, 2.6rem) var(--sans); margin: 0; font-variant-numeric: tabular-nums; }
-.research-metrics dt { line-height: 1.35; font-size: .92rem; }
+.research-metrics > div { display: grid; grid-template-rows: auto 1fr; }
+.research-metrics dd { grid-row: 1; font: 850 clamp(1.55rem, 4vw, 2.6rem) var(--sans); margin: 0; font-variant-numeric: tabular-nums; }
+.research-metrics dt { grid-row: 2; line-height: 1.35; font-size: .92rem; }
 .research-metrics > div:has(+ div + div) dd { color: var(--research-blue); }
-.research-site .research-article:has(.research-chart .rivalry-maize) .research-metrics > div:first-child { border-top: 4px solid #a81632; }
-.research-site .research-article:has(.research-chart .rivalry-maize) .research-metrics > div:nth-child(2) { border-top: 4px solid #735427; }
+.research-site .research-article:has(.research-chart .rivalry-maize) .research-metrics > div:first-child dd { color: #a81632; }
+.research-site .research-article:has(.research-chart .rivalry-maize) .research-metrics > div:nth-child(2) dd { color: #735427; }
 .research-site .research-article:has(.research-chart .rivalry-maize) .research-chart .phase2-bar.rivalry-scarlet { background: #a81632; }
 .research-featured {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   align-items: center;
   gap: clamp(.75rem, 3vw, 2rem);
-  padding: clamp(.85rem, 3vw, 1.6rem);
-  border: 1px solid var(--research-line);
-  border-inline-start: .28rem solid var(--research-blue);
-  border-radius: .8rem;
-  background: var(--research-neutral);
+  padding: clamp(.85rem, 3vw, 1.6rem) 0;
+  border-block: 1px solid var(--research-line);
 }
 .research-featured .research-chart { margin: 0; }
 .research-directory {
@@ -169,13 +180,14 @@
   gap: .85rem 1.2rem;
   padding: clamp(1.15rem, 3vw, 2rem);
   margin-top: 1.4rem;
-  background: var(--research-neutral);
-  border: 1px solid var(--research-line);
-  border-top: .3rem solid var(--research-blue);
+  background: var(--research-blue);
+  color: #fff;
   border-radius: .8rem;
 }
 .research-promo > img { border-radius: 22%; }
 .research-promo p { margin-top: 0; }
+.research-site .research-promo :is(h2, .research-kicker) { color: inherit; }
+.research-promo a:focus-visible { outline-color: #fff; }
 .research-site .research-calculator output { background: #efefeb; border-radius: .5rem; padding: .7rem .9rem; }
 .research-site .site-footer .company-wordmark { width: min(10rem, 50vw); height: auto; display: block; }
 .research-site .site-footer nav a { min-height: 44px; display: inline-flex; align-items: center; }
