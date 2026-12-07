@@ -95,11 +95,23 @@ def metric_cards(items):
     ) + '</dl>'
 
 
+def app_store_badge(width, height):
+    return (f'<a class="store-badge" href="{STORE}"><img src="/assets/icons/download-on-the-app-store.svg" '
+            f'width="{width}" height="{height}" alt="Download SportsNerd on the App Store"></a>')
+
+
+def download_promotion(route, heading, copy):
+    return (f'<aside class="research-download" aria-labelledby="research-download-heading">'
+            f'<div class="research-download-identity"><img src="{relative(route, ICON)}" width="32" height="32" alt="">'
+            '<p>SportsNerd for iPhone</p></div>'
+            f'<h2 id="research-download-heading">{escape(heading)}</h2><p>{escape(copy)}</p>'
+            f'{app_store_badge(120, 40)}<p class="research-download-offer">Free to download · 7 days of Pro included.</p></aside>')
+
+
 def promotion(route, heading, copy):
-    badge = f'<a class="store-badge" href="{STORE}"><img src="/assets/icons/download-on-the-app-store.svg" width="150" height="50" alt="Download SportsNerd on the App Store"></a>'
     return (f'<section class="research-promo"><img src="{relative(route, ICON)}" width="64" height="64" alt="">'
             f'<div><p class="research-kicker">SportsNerd · Go beyond the scoreboard</p>'
-            f'<h2>{escape(heading)}</h2><p>{escape(copy)}</p>{badge}</div></section>')
+            f'<h2>{escape(heading)}</h2><p>{escape(copy)}</p>{app_store_badge(150, 50)}</div></section>')
 
 
 def season_line(team, rows):
@@ -145,7 +157,8 @@ def sport_feature(route):
 
 
 def page(route, heading, description, trail, content, social="launch-social.jpg", article=None,
-         app=None, script=None, call_to_action=DEFAULT_PROMOTION, promotion_title="Explore college sports history"):
+         app=None, script=None, call_to_action=DEFAULT_PROMOTION, promotion_title="Explore college sports history",
+         download_title=None):
     crumbs, crumb_schema = breadcrumbs(route, trail)
     title = heading + " | SportsNerd"
     schemas = [s for s in (crumb_schema, article, app) if s]
@@ -154,6 +167,10 @@ def page(route, heading, description, trail, content, social="launch-social.jpg"
     social_meta = '<meta property="og:image:alt" content="SportsNerd app icon beside My Teams and a historical season comparison">' if social == "launch-social.jpg" else '<meta property="og:image:alt" content="SportsNerd Time Machine showing historical final records and matching season trajectories">'
     legal = " ".join(link(route, target+"/", label) for target,label in
                      (("privacy","Privacy Policy"),("terms","Terms of Use"),("support","Support")))
+    download_slot = "<!-- research-download -->"
+    if content.count(download_slot) != 1:
+        raise ValueError(f"Expected one research download slot for {route}")
+    content = content.replace(download_slot, download_promotion(route, download_title or promotion_title, call_to_action), 1)
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -704,7 +721,8 @@ def configured_team(card, seasons):
         method=section("Methodology",attribution(sport)+card["source"]+" A tie counts as half a win. Snapshot cutoff July 1, 2026 UTC."),
         related=related(route,card["links"]),app_store="")
     return page(route,title,summary,[(parent,sport_name),(route,team)],body,
-                article=phase2_schema("Article",route,title,summary),promotion_title="Compare seasons in Trends",call_to_action=card["cta"])
+                article=phase2_schema("Article",route,title,summary),promotion_title="Compare seasons in Trends",
+                call_to_action=card["cta"],download_title=card.get("download_title"))
 
 
 def configured_rivalry(card, spec, games):
