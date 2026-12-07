@@ -157,7 +157,8 @@ def sport_feature(route):
 
 
 def page(route, heading, description, trail, content, social="launch-social.jpg", article=None,
-         app=None, script=None, call_to_action=DEFAULT_PROMOTION, promotion_title="Explore college sports history"):
+         app=None, script=None, call_to_action=DEFAULT_PROMOTION, promotion_title="Explore college sports history",
+         download_title=None):
     crumbs, crumb_schema = breadcrumbs(route, trail)
     title = heading + " | SportsNerd"
     schemas = [s for s in (crumb_schema, article, app) if s]
@@ -169,7 +170,7 @@ def page(route, heading, description, trail, content, social="launch-social.jpg"
     download_slot = "<!-- research-download -->"
     if content.count(download_slot) != 1:
         raise ValueError(f"Expected one research download slot for {route}")
-    content = content.replace(download_slot, download_promotion(route, promotion_title, call_to_action), 1)
+    content = content.replace(download_slot, download_promotion(route, download_title or promotion_title, call_to_action), 1)
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -720,7 +721,8 @@ def configured_team(card, seasons):
         method=section("Methodology",attribution(sport)+card["source"]+" A tie counts as half a win. Snapshot cutoff July 1, 2026 UTC."),
         related=related(route,card["links"]),app_store="")
     return page(route,title,summary,[(parent,sport_name),(route,team)],body,
-                article=phase2_schema("Article",route,title,summary),promotion_title="Compare seasons in Trends",call_to_action=card["cta"])
+                article=phase2_schema("Article",route,title,summary),promotion_title="Compare seasons in Trends",
+                call_to_action=card["cta"],download_title=card.get("download_title"))
 
 
 def configured_rivalry(card, spec, games):
