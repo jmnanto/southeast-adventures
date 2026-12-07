@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /_sportsnerd/
 
 Sitemap: https://southeast-adventures.com/sitemap.xml
