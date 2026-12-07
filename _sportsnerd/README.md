@@ -50,3 +50,9 @@ Add teams to `phase2b-scopes.json` with verified boundaries, a stable source ide
 To reproduce the reviewed inputs, call `python _sportsnerd/extract_phase2b.py --engine /path/to/SportsNerd --snapshot /path/to/private/snapshot` and compare stdout to `phase2b-results.json` before proposing a new editorial draft. The exporter uses the existing read-only engine and a July 1, 2026 UTC cutoff. Football records are bounded by the chosen regular-season finale. UConn and Kentucky use explicit final dates because source season types can include conference tournament games. The BYU basketball comparison uses observed regular-season games through the end of February. The three confirmed missing Kentucky wins in 2017–18 are described inline through the official Kentucky recap, and no extra game records were added to the private or public data.
 
 The website keeps only reviewed season aggregates, the scoped rivalry score lines, and two small calculator examples. Contextual CTAs accompany each research insight and closing CTAs link to the same App Store listing. No automated publication, network calls from the calculators, ongoing infrastructure, or public source database is required.
+
+## Phase 2C design review
+
+The seven representative pages opt into the shared research styles through the route-to-promotion mapping in the renderer. Add routes to that mapping after design approval. The other research pages retain their prior rendered HTML. The new presentation uses the existing company brand, SportsNerd icon, App Store badge and Time Machine screenshot.
+
+The sport directories link to research that already exists on the branch. The football hub and Ohio State report share the nine-game cohort calculation. The basketball hub and BYU article share the four matched records. Charts use native SVG or labeled CSS bars, and their values are also available in text or tables. Generate from the reviewed JSON and content already in this repository.
